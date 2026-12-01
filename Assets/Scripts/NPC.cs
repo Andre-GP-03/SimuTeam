@@ -1,21 +1,29 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-[RequireComponent(typeof(Collider))]
 [RequireComponent(typeof(NavMeshAgent))]
 public class NPC : MonoBehaviour
 {
     [HideInInspector] public Transform destino;
     public float velocidad = 1.5f;
+    public float distanciaLlegada = 0.6f;   // debe ser > stoppingDistance
+    public float margenFrenado = 0.3f;
 
     private NavMeshAgent agente;
     private bool avisado;
 
-    void Start()
+    void Awake()
     {
         agente = GetComponent<NavMeshAgent>();
-        agente.speed = velocidad;
-        agente.avoidancePriority = Random.Range(30, 70);   // evitan atascos entre ellos
+    }
+
+    public void Init(Transform destinoFinal, float vel)
+    {
+        destino = destinoFinal;
+        velocidad = vel;
+        agente.speed = vel;
+        agente.stoppingDistance = margenFrenado;
+        agente.avoidancePriority = Random.Range(30, 70);
 
         if (!agente.isOnNavMesh)
         {
@@ -29,18 +37,26 @@ public class NPC : MonoBehaviour
 
     void Update()
     {
-        if (avisado || agente == null || !agente.isOnNavMesh) return;
+        if (agente == null || !agente.isOnNavMesh) return;
 
-        if (!agente.pathPending && agente.pathStatus != NavMeshPathStatus.PathComplete)
+        if (destino != null)
+        {
+            Vector3 yo = transform.position;  yo.y = 0f;
+            Vector3 meta = destino.position;  meta.y = 0f;
+
+            if (Vector3.Distance(yo, meta) <= distanciaLlegada)
+            {
+                Destroy(gameObject);
+                return;
+            }
+        }
+
+        if (avisado || agente.pathPending) return;
+
+        if (agente.pathStatus != NavMeshPathStatus.PathComplete)
         {
             Debug.LogWarning("Destino no alcanzable desde " + transform.position + ". Revisa las escaleras.", this);
             avisado = true;
         }
-    }
-
-    void OnTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("ZonaVerde"))
-            Destroy(gameObject);
     }
 }

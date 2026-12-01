@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 public class SpawnerPuerta : MonoBehaviour
 {
@@ -9,12 +10,18 @@ public class SpawnerPuerta : MonoBehaviour
 
     [Header("Ritmo")]
     public float intervalo = 3f;      // Segundos entre spawns
-    public int maximoVivos = 20;       // Tope simultáneo por esta puerta
+    public int maximoVivos = 20;      // Tope simultáneo por esta puerta
     public int totalASpawnear = 10;   // Cuántos salen en total
 
     private float temporizador;
     private int spawneados;
     private readonly List<NPC> vivos = new List<NPC>();
+
+    void Start()
+    {
+        if (destino == null)
+            Debug.LogError("Spawner sin destino asignado: " + name, this);
+    }
 
     void Update()
     {
@@ -32,11 +39,14 @@ public class SpawnerPuerta : MonoBehaviour
     void Spawnear()
     {
         GameObject clon = Instantiate(npcPrefab, transform.position, Quaternion.identity);
-        clon.transform.SetParent(transform.parent);   // no ensucia el spawner
+
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            clon.transform.position = hit.position;
+
+        clon.transform.SetParent(transform.parent, true);
 
         NPC npc = clon.GetComponent<NPC>();
-        npc.destino = destino;
-        npc.velocidad = Random.Range(1.2f, 2.2f);     // cada uno a su ritmo
+        npc.Init(destino, Random.Range(1.2f, 2.2f));
 
         vivos.Add(npc);
         spawneados++;
