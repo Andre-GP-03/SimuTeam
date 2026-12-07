@@ -1,33 +1,41 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
 public class SpawnerPuerta : MonoBehaviour
 {
+    private const int LIMITE = 10;
+
     [Header("Referencias")]
-    public GameObject npcPrefab;   // Prefab NPC_Est
-    public Transform destino;      // ZonaDespawn
+    public GameObject npcPrefab;   
+    public Transform destino;     
+
+    [Header("Cantidad (se sortea en cada Play)")]
+    [Range(0, LIMITE)] public int minimoNPCs = 1;
+    [Range(0, LIMITE)] public int maximoNPCs = LIMITE;
 
     [Header("Ritmo")]
-    public float intervalo = 3f;      // Segundos entre spawns
-    public int maximoVivos = 20;      // Tope simultáneo por esta puerta
-    public int totalASpawnear = 10;   // Cuántos salen en total
+    public float intervalo = 3f;
+    public Vector2 velocidad = new Vector2(1.2f, 2.2f);
 
     private float temporizador;
+    private int porSpawnear;
     private int spawneados;
-    private readonly List<NPC> vivos = new List<NPC>();
 
     void Start()
     {
+        temporizador = 0f;
+        spawneados = 0;
+
+        porSpawnear = Random.Range(minimoNPCs, Mathf.Max(minimoNPCs, maximoNPCs) + 1);
+        Debug.Log(name + " generará " + porSpawnear + " NPCs", this);
+
         if (destino == null)
             Debug.LogError("Spawner sin destino asignado: " + name, this);
     }
 
     void Update()
     {
-        vivos.RemoveAll(n => n == null);          // limpia los que ya murieron
-        if (spawneados >= totalASpawnear) return; // cupo agotado
-        if (vivos.Count >= maximoVivos) return;   // esta puerta está llena
+        if (spawneados >= porSpawnear) return;
 
         temporizador += Time.deltaTime;
         if (temporizador < intervalo) return;
@@ -38,17 +46,15 @@ public class SpawnerPuerta : MonoBehaviour
 
     void Spawnear()
     {
-        GameObject clon = Instantiate(npcPrefab, transform.position, Quaternion.identity);
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+        {
+            Debug.LogWarning("No hay NavMesh cerca de " + name, this);
+            return;
+        }
 
-        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
-            clon.transform.position = hit.position;
-
-        clon.transform.SetParent(transform.parent, true);
-
-        NPC npc = clon.GetComponent<NPC>();
-        npc.Init(destino, Random.Range(1.2f, 2.2f));
-
-        vivos.Add(npc);
+        Quaternion giro = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        GameObject clon = Instantiate(npcPrefab, hit.position, giro);
+        clon.GetComponent<NPC>().Init(destino, Random.Range(velocidad.x, velocidad.y));
         spawneados++;
     }
 }
