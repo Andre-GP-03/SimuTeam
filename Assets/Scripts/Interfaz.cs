@@ -32,6 +32,7 @@ public class Interfaz : MonoBehaviour
     public Button botonDetener;
     public Button botonReiniciar;
     public Button botonInfo;
+    public Button botonSalir;
 
     [Header("Información")]
     public GameObject ventanaInfo;
@@ -56,6 +57,16 @@ public class Interfaz : MonoBehaviour
         botonDetener.onClick.AddListener(simulacion.Terminar);
         botonReiniciar.onClick.AddListener(simulacion.Reiniciar);
         botonInfo.onClick.AddListener(AbrirInfo);
+        if (botonSalir != null) botonSalir.onClick.AddListener(Salir);
+    }
+
+    void Salir()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;   // dentro de Unity solo detiene el Play
+#else
+        Application.Quit();                                // en el ejecutable cierra el programa
+#endif
     }
 
     void Update()
