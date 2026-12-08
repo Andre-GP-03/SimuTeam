@@ -84,7 +84,7 @@ public class Interfaz : MonoBehaviour
         textoReloj.text = $"{segundos / 60:00}:{segundos % 60:00}";
 
         if (preparada) textoEstado.text = "Lista para iniciar";
-        else if (terminada) textoEstado.text = "Simulacion Terminada";
+        else if (terminada) textoEstado.text = "Simulación Terminada";
         else if (Sismo.Activo) textoEstado.text = "¡Sismo! Evacuando...";
         else textoEstado.text = "En curso";
 
