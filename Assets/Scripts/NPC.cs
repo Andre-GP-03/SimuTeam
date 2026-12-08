@@ -15,13 +15,12 @@ public class NPC : MonoBehaviour
     public Vector2 tiempoReposo = new Vector2(1f, 3f);
 
     [Header("Panico")]
-    [Range(0f, 1f)] public float probabilidadPanico = 0.10f;
-    public float multiplicadorPanico = 1.5f;   
+    public float multiplicadorPanico = 1.5f;
     public float distanciaContacto = 0.8f;
     public float tiempoCaido = 1.3f;
 
     [Header("Llegada")]
-    public float distanciaLlegada = 0.6f;    
+    public float distanciaLlegada = 0.6f;
     public float margenFrenado = 0.3f;
     public float toleranciaAltura = 2f;
 
@@ -35,6 +34,7 @@ public class NPC : MonoBehaviour
     private float velocidadNormal;
     private int prioridadNormal;
     private ObstacleAvoidanceType evasionNormal;
+    private bool accidentado;
 
     void Awake()
     {
@@ -61,7 +61,7 @@ public class NPC : MonoBehaviour
 
     void Update()
     {
-        if (!agente.isOnNavMesh) return;
+        if (!Simulacion.EnCurso || !agente.isOnNavMesh) return;
 
         animator.SetFloat("Velocidad", agente.velocity.magnitude);
 
@@ -80,11 +80,11 @@ public class NPC : MonoBehaviour
                 break;
 
             case Estado.Evacuando:
-                if (Llego()) Destroy(gameObject);
+                if (Llego()) Salir();
                 break;
 
             case Estado.Panico:
-                if (Llego()) Destroy(gameObject);
+                if (Llego()) Salir();
                 else BuscarVictima();
                 break;
 
@@ -94,7 +94,7 @@ public class NPC : MonoBehaviour
         }
     }
 
-   
+
 
     void EntrarReposo()
     {
@@ -105,7 +105,7 @@ public class NPC : MonoBehaviour
 
     void EntrarDeambular()
     {
-        
+
         for (int i = 0; i < 10; i++)
         {
             Vector2 c = Random.insideUnitCircle * radioPaseo;
@@ -117,7 +117,7 @@ public class NPC : MonoBehaviour
             {
                 agente.SetPath(ruta);
                 estado = Estado.Deambulando;
-                finEstado = Time.time + 8f;   
+                finEstado = Time.time + 8f;
                 return;
             }
         }
@@ -129,7 +129,7 @@ public class NPC : MonoBehaviour
         if (destino != null) agente.SetDestination(destino.position);
         else Debug.LogError("NPC sin destino", this);
 
-        if (Random.value < probabilidadPanico) EntrarPanico();
+        if (Random.value < Simulacion.ProbabilidadPanico) EntrarPanico();
         else EntrarEvacuar();
     }
 
@@ -142,8 +142,9 @@ public class NPC : MonoBehaviour
     void EntrarPanico()
     {
         estado = Estado.Panico;
+        Simulacion.EnPanico++;
         agente.speed = velocidadNormal * multiplicadorPanico;
-        agente.avoidancePriority = 99;  
+        agente.avoidancePriority = 99;
         agente.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
         animator.SetBool("Panico", true);
     }
@@ -164,14 +165,14 @@ public class NPC : MonoBehaviour
             if (otro == this || otro.estado != Estado.Evacuando) continue;
 
             Vector3 d = otro.transform.position - transform.position;
-            if (Mathf.Abs(d.y) > 1f) continue;            
+            if (Mathf.Abs(d.y) > 1f) continue;
             d.y = 0f;
-            if (d.magnitude > distanciaContacto) continue; 
+            if (d.magnitude > distanciaContacto) continue;
             if (!ZonaEscalera.Contiene(otro.transform.position)) continue;
 
             Debug.Log(name + " tiró a un NPC en las escaleras", otro);
             otro.Caer();
-            Calmarse();  
+            Calmarse();
             return;
         }
     }
@@ -179,10 +180,17 @@ public class NPC : MonoBehaviour
     void Caer()
     {
         estado = Estado.Caido;
+        if (!accidentado) { accidentado = true; Simulacion.Accidentados++; }
         finEstado = Time.time + tiempoCaido;
         agente.isStopped = true;
         agente.velocity = Vector3.zero;
         animator.SetTrigger("Caer");
+    }
+
+    void Salir()
+    {
+        Simulacion.Evacuados++;
+        Destroy(gameObject);
     }
 
     bool Llego()
@@ -190,7 +198,7 @@ public class NPC : MonoBehaviour
         if (destino == null) return false;
 
         Vector3 d = destino.position - transform.position;
-        if (Mathf.Abs(d.y) > toleranciaAltura) return false;  
+        if (Mathf.Abs(d.y) > toleranciaAltura) return false;
 
         d.y = 0f;
         return d.magnitude <= distanciaLlegada;

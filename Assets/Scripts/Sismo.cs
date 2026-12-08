@@ -3,25 +3,27 @@ using UnityEngine.InputSystem;
 
 public class Sismo : MonoBehaviour
 {
-    public static bool Activo {get; private set; }
+    public static bool Activo { get; private set; }
 
-    public float iniAut = 20f;
+    public float iniAut = 30f;
 
-    public float reloj;
+    private float reloj;
 
-    private void Awake()
+    void Awake()
     {
         Activo = false;
         reloj = 0f;
     }
+
     void Update()
     {
-        if (Activo) return;
+        if (Activo || !Simulacion.EnCurso || Interfaz.InfoAbierta) return;
+
         reloj += Time.deltaTime;
         bool tecla = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
         bool tiempo = iniAut > 0f && reloj >= iniAut;
 
-        if(tecla || tiempo)
+        if (tecla || tiempo)
         {
             Activo = true;
             Debug.Log("¡Sismo!");
